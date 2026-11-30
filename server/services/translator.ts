@@ -8,7 +8,8 @@
  * - Stories are translated whole, as HTML, by a prompt written for literary horror, so
  *   tone, pacing and dread survive rather than a word-for-word rendering.
  *
- * Needs ANTHROPIC_API_KEY on the server. Without it, translation is reported as disabled
+ * Needs ANTHROPIC_API_KEY (or AI_GATEWAY_API_KEY for Vercel AI Gateway) on the server.
+ * Without one, translation is reported as disabled
  * and the site stays in English. A daily character budget caps spending.
  */
 import crypto from 'node:crypto';
@@ -18,17 +19,26 @@ import { db } from '../db';
 import { posts, translations } from '@shared/schema';
 import { getLanguage, SOURCE_LANGUAGE, type SiteLanguage } from '@shared/languages';
 
-const MODEL = process.env.TRANSLATION_MODEL || 'claude-opus-5-5';
+// Two ways to reach Claude: an Anthropic API key directly, or a Vercel AI Gateway key
+// (Claude billed through the site's Vercel account). The direct key wins if both are set.
+const GATEWAY_URL = 'https://ai-gateway.vercel.sh';
+const useGateway = () => !process.env.ANTHROPIC_API_KEY && !!process.env.AI_GATEWAY_API_KEY;
+const baseModel = process.env.TRANSLATION_MODEL || 'claude-opus-5-5';
+const modelId = () => (useGateway() && !baseModel.includes('/') ? `anthropic/${baseModel}` : baseModel);
 const DAILY_CHAR_LIMIT = Number(process.env.TRANSLATION_DAILY_CHAR_LIMIT || 400_000);
 
 let client: Anthropic | null = null;
 function getClient(): Anthropic {
-  if (!client) client = new Anthropic({ maxRetries: 2 });
+  if (!client) {
+    client = useGateway()
+      ? new Anthropic({ apiKey: process.env.AI_GATEWAY_API_KEY, baseURL: GATEWAY_URL, maxRetries: 2 })
+      : new Anthropic({ maxRetries: 2 });
+  }
   return client;
 }
 
 export function isTranslationEnabled(): boolean {
-  return !!process.env.ANTHROPIC_API_KEY;
+  return !!(process.env.ANTHROPIC_API_KEY || process.env.AI_GATEWAY_API_KEY);
 }
 
 export class TranslationUnavailableError extends Error {}
@@ -52,15 +62,23 @@ const hash = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
 
 // ---- Claude call --------------------------------------------------------------
 async function callClaude(opts: { system: string; user: string; maxTokens: number; effort: 'low' | 'medium' }) {
-  const stream = getClient().beta.messages.stream({
-    model: MODEL,
+  const params = {
+    model: modelId(),
     max_tokens: opts.maxTokens,
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
     output_config: { effort: opts.effort },
     system: opts.system,
-    messages: [{ role: 'user', content: opts.user }],
-  } as any);
+    messages: [{ role: 'user' as const, content: opts.user }],
+  };
+  // Direct API: if a request is declined, the server-side fallback retries it on another
+  // model in the same call. The gateway takes the plain Messages request.
+  const stream = useGateway()
+    ? getClient().messages.stream({
+        ...params,
+        output_config: undefined,
+        // The gateway takes Anthropic options through its own providerOptions field.
+        providerOptions: { anthropic: { effort: opts.effort } },
+      } as any)
+    : getClient().beta.messages.stream({ ...params, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' } as any);
   const message: any = await stream.finalMessage();
   if (message.stop_reason === 'refusal') throw new Error('The translation was declined.');
   if (message.stop_reason === 'max_tokens') throw new Error('The translation was too long and was cut off.');
@@ -69,7 +87,7 @@ async function callClaude(opts: { system: string; user: string; maxTokens: numbe
     .map((b) => b.text)
     .join('')
     .trim();
-  return { text, model: String(message.model || MODEL) };
+  return { text, model: String(message.model || modelId()) };
 }
 
 // ---- interface text -----------------------------------------------------------
