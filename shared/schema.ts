@@ -1003,3 +1003,17 @@ export type Post = typeof posts.$inferSelect;
 export type InsertPost = typeof posts.$inferInsert;
 export type Comment = typeof comments.$inferSelect;
 export type InsertComment = typeof comments.$inferInsert;
+// Machine translations of site text ('ui') and stories ('post'), cached per language.
+export const translations = pgTable("translations", {
+  id: serial("id").primaryKey(),
+  kind: text("kind").notNull(),
+  lang: text("lang").notNull(),
+  sourceHash: text("source_hash").notNull(),
+  postId: integer("post_id").references(() => posts.id, { onDelete: "cascade" }),
+  sourceText: text("source_text").notNull(),
+  translatedText: text("translated_text").notNull(),
+  model: text("model"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => ({
+  kindLangHashIdx: unique("translations_kind_lang_hash_idx").on(table.kind, table.lang, table.sourceHash),
+}));

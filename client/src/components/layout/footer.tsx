@@ -1,3 +1,4 @@
+import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher';
 import { Link } from "wouter";
 import { useEffect } from "react";
 
@@ -108,6 +109,7 @@ export default function Footer() {
             © Bubble’s Cafe {new Date().getFullYear()}. All rights reserved.
             <span className="ml-2 font-normal text-foreground/40" title="Site version">v{__BUILD_ID__}</span>
           </div>
+          <LanguageSwitcher variant="full" className="mb-1.5 h-8 px-2 text-xs text-foreground/80" />
 
           <nav
             className="flex flex-wrap items-center justify-center gap-1.5"

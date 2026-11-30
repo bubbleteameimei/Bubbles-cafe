@@ -1,3 +1,4 @@
+import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher';
 import { useEffect, useState, useRef, useMemo } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
@@ -497,6 +498,9 @@ export default function Navigation() {
             </Button>
 
             <NotificationIcon className="h-12 w-12 rounded-lg border border-border bg-card hover:bg-muted hover:-translate-y-[1px] will-change-transform text-foreground transition-colors transition-transform duration-200 ease-out active:scale-95" />
+
+            {/* Language (also in the sidebar and footer on small screens) */}
+            <LanguageSwitcher className="hidden sm:inline-flex h-12 w-12 rounded-lg border border-border bg-card hover:bg-muted hover:-translate-y-[1px] will-change-transform text-foreground transition-colors transition-transform duration-200 ease-out active:scale-95" />
 
             {/* Theme dropdown */}
             <DropdownMenu>

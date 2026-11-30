@@ -30,6 +30,7 @@ import { registerProfileRoutes } from './routes/profile';
 import { registerAdminRoutes, registerAdminExtraRoutes } from './routes/admin';
 import { registerReaderRoutes } from './routes/reader';
 import { registerReactionsRoutes } from './routes/reactions';
+import { registerTranslateRoutes } from './routes/translate';
 import { createSupabaseServiceRoleClient } from './utils/supabase';
 import crypto from 'crypto';
 
@@ -234,6 +235,7 @@ app.get('/api/auth/me', verifyAuthToken, async (req: Request, res: Response) => 
 
 // Posts (includes community endpoint)
 // Reactions first: /api/posts/reactions-batch must not hit GET /api/posts/:id
+app.use('/api', registerTranslateRoutes());
 app.use('/api/posts', registerReactionsRoutes());
 app.use('/api/posts', registerPostsRoutes());
 

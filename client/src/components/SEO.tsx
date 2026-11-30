@@ -152,7 +152,8 @@ export default function SEO({
     
     // Language and locale
     setMetaTag('language', locale.split('_')[0]);
-    document.documentElement.lang = locale.split('_')[0];
+    // The page language is set once at startup to the language the site is shown in
+    // (lib/i18n); don't reset it to English here.
     
     // Open Graph tags
     setMetaTag('og:title', title || DEFAULT_SITE_CONFIG.defaultTitle, true);

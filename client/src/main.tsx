@@ -125,6 +125,20 @@ try {
   }
 })();
 
+// Show the site in the visitor's language (their choice, or their phone's language).
+import { getSiteLanguage, isTranslating } from "@/lib/i18n/site-language";
+import { startDomTranslator } from "@/lib/i18n/dom-translator";
+try {
+  const siteLang = getSiteLanguage();
+  document.documentElement.lang = siteLang.code;
+  if (isTranslating(siteLang)) {
+    if (siteLang.rtl) document.documentElement.classList.add("i18n-rtl");
+    startDomTranslator(siteLang);
+  }
+} catch {
+  // Never let translation stop the site from loading.
+}
+
 // Import and mount the App synchronously for fastest first render
 import App from "./App";
 try {
