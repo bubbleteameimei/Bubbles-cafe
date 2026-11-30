@@ -25,6 +25,17 @@ const GATEWAY_URL = 'https://ai-gateway.vercel.sh';
 const useGateway = () => !process.env.ANTHROPIC_API_KEY && !!process.env.AI_GATEWAY_API_KEY;
 const baseModel = process.env.TRANSLATION_MODEL || 'claude-opus-5-5';
 const modelId = () => (useGateway() && !baseModel.includes('/') ? `anthropic/${baseModel}` : baseModel);
+
+// Through the gateway, some models need paid credits (free-tier credits are refused with
+// a 403). Models to try in order, best first; the first one the account may use is
+// remembered until the server restarts.
+const GATEWAY_FALLBACKS = ['anthropic/claude-opus-5.5', 'anthropic/claude-sonnet-5.5', 'anthropic/claude-sonnet-5', 'anthropic/claude-haiku-5.5'];
+const gatewayModels = () => [...new Set([modelId(), ...GATEWAY_FALLBACKS])];
+let gatewayModelIndex = 0;
+const isModelNotAllowed = (error: unknown) =>
+  error instanceof Anthropic.APIError &&
+  error.status === 403 &&
+  /free tier|do not have access|RestrictedModels/i.test(String(error.message));
 const DAILY_CHAR_LIMIT = Number(process.env.TRANSLATION_DAILY_CHAR_LIMIT || 400_000);
 
 let client: Anthropic | null = null;
@@ -71,15 +82,36 @@ async function callClaude(opts: { system: string; user: string; maxTokens: numbe
   };
   // Direct API: if a request is declined, the server-side fallback retries it on another
   // model in the same call. The gateway takes the plain Messages request.
-  const stream = useGateway()
-    ? getClient().messages.stream({
-        ...params,
-        output_config: undefined,
-        // The gateway takes Anthropic options through its own providerOptions field.
-        providerOptions: { anthropic: { effort: opts.effort } },
-      } as any)
-    : getClient().beta.messages.stream({ ...params, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' } as any);
-  const message: any = await stream.finalMessage();
+  let message: any;
+  if (useGateway()) {
+    const models = gatewayModels();
+    for (;;) {
+      const model = models[Math.min(gatewayModelIndex, models.length - 1)];
+      try {
+        message = await getClient()
+          .messages.stream({
+            ...params,
+            model,
+            output_config: undefined,
+            // The gateway takes Anthropic options through its own providerOptions field.
+            providerOptions: { anthropic: { effort: opts.effort } },
+          } as any)
+          .finalMessage();
+        break;
+      } catch (error) {
+        if (isModelNotAllowed(error) && gatewayModelIndex < models.length - 1) {
+          gatewayModelIndex++;
+          console.warn(`[translator] ${model} isn't available on this AI Gateway plan; trying ${models[gatewayModelIndex]}`);
+          continue;
+        }
+        throw error;
+      }
+    }
+  } else {
+    message = await getClient()
+      .beta.messages.stream({ ...params, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' } as any)
+      .finalMessage();
+  }
   if (message.stop_reason === 'refusal') throw new Error('The translation was declined.');
   if (message.stop_reason === 'max_tokens') throw new Error('The translation was too long and was cut off.');
   const text = (message.content as any[])
