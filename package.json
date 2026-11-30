@@ -49,6 +49,7 @@
     "e2e": "playwright test --config=playwright.config.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@axe-core/react": "^4.8.4",
     "@hookform/resolvers": "^3.10.0",
     "@iconify/react": "^4.1.1",

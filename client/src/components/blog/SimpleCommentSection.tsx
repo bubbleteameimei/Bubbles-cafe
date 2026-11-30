@@ -422,7 +422,12 @@ export default function SimpleCommentSection({ postId, title }: CommentSectionPr
     queryKey: [`/api/posts/${postId}/comments`],
     queryFn: async () => {
       // Use centralized API helper to ensure correct base URL and CSRF/session handling
-      return await apiJson<Comment[]>('GET', `/api/posts/${postId}/comments`);
+      const data: any = await apiJson<any>('GET', `/api/posts/${postId}/comments`);
+      // Accept a bare list or { comments: [...] }; anything else means "no comments",
+      // never a crashed story page.
+      if (Array.isArray(data)) return data as Comment[];
+      if (Array.isArray(data?.comments)) return data.comments as Comment[];
+      return [];
     }
   });
 

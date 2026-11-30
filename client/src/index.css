@@ -579,3 +579,28 @@ body:not(.error-page-active):has(footer.site-footer ~ footer.site-footer) footer
 @media (prefers-reduced-motion: reduce) {
   .loading-letters span { animation-name: loading-letter-fade; will-change: opacity; }
 }
+
+/* ---- Translation ------------------------------------------------------------
+   First visit in a new language: hold the page hidden briefly while the first
+   translations arrive (lib/i18n/dom-translator.ts lifts this within ~2.5s). */
+html.i18n-pending #root {
+  opacity: 0;
+}
+#root {
+  transition: opacity 0.2s ease;
+}
+/* Right-to-left languages: text reads right to left while the page layout keeps
+   its shape. */
+html.i18n-rtl .story-content,
+html.i18n-rtl p,
+html.i18n-rtl h1,
+html.i18n-rtl h2,
+html.i18n-rtl h3,
+html.i18n-rtl li,
+html.i18n-rtl blockquote {
+  direction: rtl;
+  unicode-bidi: plaintext;
+}
+html.i18n-rtl .story-content {
+  text-align: right;
+}

@@ -1,3 +1,4 @@
+import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher';
 import * as React from "react"
 import {
   Home, Book, Users, Settings, HelpCircle, FileText, ChevronDown,
@@ -650,6 +651,12 @@ export function SidebarNavigation({ onNavigate }: { onNavigate?: () => void }) {
           </SidebarGroupLabel>
           <SidebarGroupContent className="mt-0">
             <SidebarMenu className="space-y-1.5">
+              <SidebarMenuItem>
+                <LanguageSwitcher
+                  variant="full"
+                  className="h-9 w-full justify-start px-4 text-[13px] font-normal text-[hsl(var(--sidebar-foreground))] hover:bg-transparent"
+                />
+              </SidebarMenuItem>
               <SidebarMenuItem>
                 <Collapsible 
                   open={displayOpen} 

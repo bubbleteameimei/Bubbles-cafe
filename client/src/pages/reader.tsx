@@ -1,3 +1,5 @@
+import { useStoryTranslation } from '@/hooks/use-story-translation';
+import { StoryTranslationBar } from '@/components/i18n/StoryTranslationBar';
 import React, { useState, useEffect, useRef, useMemo, useCallback, lazy, Suspense } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -729,6 +731,11 @@ export default function ReaderPage({ slug, params, isCommunityContent = false }:
     if (viewedPostId > 0) recordView(viewedPostId);
   }, [viewedPostId]);
 
+  // The story in the visitor's language (when it isn't English), with a way back to the original.
+  const storyTranslation = useStoryTranslation(viewedPostId > 0 ? viewedPostId : null);
+  const [showOriginal, setShowOriginal] = useState(false);
+  useEffect(() => setShowOriginal(false), [viewedPostId]);
+
   // Let's make sure we have posts data and current post before rendering
   // Keep previous story content visible while fetching; only return a loader if no data yet
   const hasAnyPosts = Array.isArray(posts) && posts.length > 0;
@@ -796,7 +803,9 @@ export default function ReaderPage({ slug, params, isCommunityContent = false }:
   // SEO values for this story
   const stripHtml = (s: string): string => (s ? s.replace(/<\/?[^>]+(>|$)/g, '').trim() : '');
   const titleText = stripHtml(getRenderedText(currentPost.title) || 'Story');
-  const rawContent = getRenderedText(currentPost.content) || '';
+  const useTranslated = storyTranslation.status === 'ready' && !showOriginal;
+  const rawContent =
+    (useTranslated && storyTranslation.status === 'ready' ? storyTranslation.html : getRenderedText(currentPost.content)) || '';
   const contentHtml = sanitizeHtmlContent(rawContent);
   const isContentReady = contentHtml.trim().length > 0;
 
@@ -1746,11 +1755,17 @@ export default function ReaderPage({ slug, params, isCommunityContent = false }:
           </div>
 
           <div className="story-container mx-auto px-4 sm:px-6 md:px-8 lg:px-12">
+            <StoryTranslationBar
+              state={storyTranslation}
+              showOriginal={showOriginal}
+              onToggle={() => setShowOriginal((v) => !v)}
+            />
             {/* Tap-to-hide is a pointer/touch shortcut; keyboard users have Esc and the visible controls. */}
             {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
             <div 
               className="story-content text-justify"
               data-story-slug={String(routeSlug || currentPost.slug || currentPost.id)}
+              lang={useTranslated ? document.documentElement.lang : 'en'}
               ref={contentRef}
               // Tap/click the story text to enter or leave distraction-free mode. (The
               // handler existed but was never attached, so tapping did nothing.)
