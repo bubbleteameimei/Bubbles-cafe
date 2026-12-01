@@ -17,7 +17,10 @@ interface LanguageSwitcherProps {
   variant?: 'icon' | 'full';
 }
 
-/** Pick the site language. Language names are shown in their own language, untranslated. */
+/**
+ * Pick the site language. Language names are shown in their own language, untranslated.
+ * The list sits above the cookie notice (z-[1300]) so no language is hidden behind it.
+ */
 export function LanguageSwitcher({ className, variant = 'icon' }: LanguageSwitcherProps) {
   const current = getSiteLanguage();
   return (
@@ -34,7 +37,7 @@ export function LanguageSwitcher({ className, variant = 'icon' }: LanguageSwitch
           </Button>
         )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="max-h-[70vh] w-56 overflow-y-auto">
+      <DropdownMenuContent align="end" className="z-[1400] max-h-[70vh] w-56 overflow-y-auto">
         <DropdownMenuLabel>Language</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {SITE_LANGUAGES.map((lang) => (
