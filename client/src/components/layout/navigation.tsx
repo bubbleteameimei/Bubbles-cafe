@@ -435,7 +435,7 @@ export default function Navigation() {
                   id="sidebar-toggle"
                   variant="ghost"
                   size="icon"
-                  className="h-12 w-12 rounded-lg border border-border bg-card hover:bg-muted hover:-translate-y-[1px] will-change-transform text-foreground transition-colors transition-transform duration-200 ease-out active:scale-95"
+                  className="h-10 w-10 sm:h-12 sm:w-12 rounded-lg border border-border bg-card hover:bg-muted hover:-translate-y-[1px] will-change-transform text-foreground transition-colors transition-transform duration-200 ease-out active:scale-95"
                   aria-label="Open menu"
                 >
                   <Menu className="h-5 w-5" />
@@ -484,23 +484,23 @@ export default function Navigation() {
           </nav>
 
           {/* Right actions */}
-          <div className="relative flex items-center space-x-2">
+          <div className="relative flex items-center space-x-1.5 sm:space-x-2">
             {/* Search toggle */}
             <Button
               id="nav-search-button"
               variant="ghost"
               size="icon"
-              className="h-12 w-12 rounded-lg border border-border bg-card hover:bg-muted hover:-translate-y-[1px] will-change-transform text-foreground transition-colors transition-transform duration-200 ease-out active:scale-95"
+              className="h-10 w-10 sm:h-12 sm:w-12 rounded-lg border border-border bg-card hover:bg-muted hover:-translate-y-[1px] will-change-transform text-foreground transition-colors transition-transform duration-200 ease-out active:scale-95"
               aria-label="Search"
               onClick={() => setSearchOpen((v) => !v)}
             >
               <Search className="h-5 w-5" />
             </Button>
 
-            <NotificationIcon className="h-12 w-12 rounded-lg border border-border bg-card hover:bg-muted hover:-translate-y-[1px] will-change-transform text-foreground transition-colors transition-transform duration-200 ease-out active:scale-95" />
+            <NotificationIcon className="h-10 w-10 sm:h-12 sm:w-12 rounded-lg border border-border bg-card hover:bg-muted hover:-translate-y-[1px] will-change-transform text-foreground transition-colors transition-transform duration-200 ease-out active:scale-95" />
 
-            {/* Language (also in the sidebar and footer on small screens) */}
-            <LanguageSwitcher className="hidden sm:inline-flex h-12 w-12 rounded-lg border border-border bg-card hover:bg-muted hover:-translate-y-[1px] will-change-transform text-foreground transition-colors transition-transform duration-200 ease-out active:scale-95" />
+            {/* Language picker (also in the sidebar and footer) */}
+            <LanguageSwitcher className="h-10 w-10 sm:h-12 sm:w-12 rounded-lg border border-border bg-card hover:bg-muted hover:-translate-y-[1px] will-change-transform text-foreground transition-colors transition-transform duration-200 ease-out active:scale-95" />
 
             {/* Theme dropdown */}
             <DropdownMenu>
@@ -508,7 +508,7 @@ export default function Navigation() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-12 w-12 rounded-lg border border-border bg-card hover:bg-muted hover:-translate-y-[1px] will-change-transform text-foreground transition-colors transition-transform duration-200 ease-out active:scale-95"
+                  className="h-10 w-10 sm:h-12 sm:w-12 rounded-lg border border-border bg-card hover:bg-muted hover:-translate-y-[1px] will-change-transform text-foreground transition-colors transition-transform duration-200 ease-out active:scale-95"
                   aria-label="Change theme"
                 >
                   {theme === "dark" ? (
@@ -556,7 +556,7 @@ export default function Navigation() {
                   prefetchAuthPages();
                   setLocation("/auth");
                 }}
-                className="h-12 w-12 rounded-lg border border-border bg-card hover:bg-muted hover:-translate-y-[1px] will-change-transform text-foreground transition-colors transition-transform duration-200 ease-out active:scale-95"
+                className="h-10 w-10 sm:h-12 sm:w-12 rounded-lg border border-border bg-card hover:bg-muted hover:-translate-y-[1px] will-change-transform text-foreground transition-colors transition-transform duration-200 ease-out active:scale-95"
                 aria-label="Sign in"
               >
                 <User className="h-5 w-5" />
@@ -567,7 +567,7 @@ export default function Navigation() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-12 w-12 rounded-lg border border-border bg-card hover:bg-muted hover:-translate-y-[1px] will-change-transform text-foreground transition-colors transition-transform duration-200 ease-out active:scale-95"
+                    className="h-10 w-10 sm:h-12 sm:w-12 rounded-lg border border-border bg-card hover:bg-muted hover:-translate-y-[1px] will-change-transform text-foreground transition-colors transition-transform duration-200 ease-out active:scale-95"
                     aria-label="Account menu"
                     title={user.fullName || user.username || user.email}
                   >

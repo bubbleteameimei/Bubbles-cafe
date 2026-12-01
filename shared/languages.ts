@@ -14,6 +14,9 @@ export const SOURCE_LANGUAGE = 'en';
 
 export const SITE_LANGUAGES: SiteLanguage[] = [
   { code: 'en', name: 'English', native: 'English' },
+  // Chinese first: the site's biggest audience after English.
+  { code: 'zh-CN', name: 'Simplified Chinese', native: '简体中文' },
+  { code: 'zh-TW', name: 'Traditional Chinese', native: '繁體中文' },
   { code: 'es', name: 'Spanish', native: 'Español' },
   { code: 'pt', name: 'Portuguese (Brazilian)', native: 'Português' },
   { code: 'fr', name: 'French', native: 'Français' },
@@ -40,8 +43,6 @@ export const SITE_LANGUAGES: SiteLanguage[] = [
   { code: 'th', name: 'Thai', native: 'ไทย' },
   { code: 'ja', name: 'Japanese', native: '日本語' },
   { code: 'ko', name: 'Korean', native: '한국어' },
-  { code: 'zh-CN', name: 'Simplified Chinese', native: '简体中文' },
-  { code: 'zh-TW', name: 'Traditional Chinese', native: '繁體中文' },
   { code: 'sw', name: 'Swahili', native: 'Kiswahili' },
   { code: 'yo', name: 'Yoruba', native: 'Yorùbá' },
   { code: 'ig', name: 'Igbo', native: 'Igbo' },
