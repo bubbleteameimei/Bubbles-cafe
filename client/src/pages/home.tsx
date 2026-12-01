@@ -17,51 +17,51 @@ export default function Home() {
   const heroRef = useRef<HTMLDivElement | null>(null);
   const [inView, setInView] = useState(false);
 
-  // Setup for homepage background using the IMG_5890.jpeg asset from public.
-  // Apply the background to the <body> element so it isn't covered by the
-  // theme's solid html background color.
+  // Homepage background picture (/IMG_5890.webp, applied to <body> so the theme's solid
+  // html background doesn't cover it). It's downloaded right away but only shown once the
+  // page content starts to appear (inView), so the picture never shows on its own first.
+  const [bgLoaded, setBgLoaded] = useState(false);
   useEffect(() => {
-    const body = document.body;
-    const previousImage = body.style.backgroundImage;
-    const previousSize = body.style.backgroundSize;
-    const previousPosition = body.style.backgroundPosition;
-    const previousRepeat = body.style.backgroundRepeat;
-    const previousAttachment = body.style.backgroundAttachment;
-    const previousColor = body.style.backgroundColor;
-
-    // 1200px WebP (~1/3 the bytes of the original 1587x2901 JPEG).
-    const src = "/IMG_5890.webp";
     const img = new Image();
     let cancelled = false;
-
     img.onload = () => {
-      if (cancelled) return;
-      body.style.backgroundImage = `url(${src})`;
-      body.style.backgroundSize = "cover";
-      body.style.backgroundPosition = "center top";
-      body.style.backgroundRepeat = "no-repeat";
-      // "fixed" makes phones repaint the whole page on every scroll frame (and iOS
-      // ignores it anyway), so only use it on desktop-class pointers.
-      body.style.backgroundAttachment = window.matchMedia("(pointer: fine)").matches
-        ? "fixed"
-        : "scroll";
-      body.style.backgroundColor = "transparent";
+      if (!cancelled) setBgLoaded(true);
     };
-    img.onerror = () => {
-      console.warn("[Home] Failed to load homepage background image:", src);
-    };
-    img.src = src;
-
+    img.onerror = () => console.warn("[Home] Failed to load homepage background image");
+    img.src = "/IMG_5890.webp";
     return () => {
       cancelled = true;
-      body.style.backgroundImage = previousImage;
-      body.style.backgroundSize = previousSize;
-      body.style.backgroundPosition = previousPosition;
-      body.style.backgroundRepeat = previousRepeat;
-      body.style.backgroundAttachment = previousAttachment;
-      body.style.backgroundColor = previousColor;
     };
   }, []);
+
+  useEffect(() => {
+    if (!bgLoaded || !inView) return;
+    const body = document.body;
+    const previous = {
+      image: body.style.backgroundImage,
+      size: body.style.backgroundSize,
+      position: body.style.backgroundPosition,
+      repeat: body.style.backgroundRepeat,
+      attachment: body.style.backgroundAttachment,
+      color: body.style.backgroundColor,
+    };
+    body.style.backgroundImage = "url(/IMG_5890.webp)";
+    body.style.backgroundSize = "cover";
+    body.style.backgroundPosition = "center top";
+    body.style.backgroundRepeat = "no-repeat";
+    // "fixed" makes phones repaint the whole page on every scroll frame (and iOS
+    // ignores it anyway), so only use it on desktop-class pointers.
+    body.style.backgroundAttachment = window.matchMedia("(pointer: fine)").matches ? "fixed" : "scroll";
+    body.style.backgroundColor = "transparent";
+    return () => {
+      body.style.backgroundImage = previous.image;
+      body.style.backgroundSize = previous.size;
+      body.style.backgroundPosition = previous.position;
+      body.style.backgroundRepeat = previous.repeat;
+      body.style.backgroundAttachment = previous.attachment;
+      body.style.backgroundColor = previous.color;
+    };
+  }, [bgLoaded, inView]);
 
   // Defer non-critical animations until hero is in viewport
   useEffect(() => {
@@ -328,6 +328,10 @@ export default function Home() {
                 </div>
               </motion.div>
 
+              <div className="w-full px-4 mt-5 sm:mt-6">
+                <ContinueReadingBanner />
+              </div>
+
               <div className="flex flex-col items-center gap-2 mt-5 sm:mt-6 mb-2 w-full px-4 max-w-4xl mx-auto">
                 <BuyMeCoffeeButton authorId={Number((posts?.[0] as any)?.authorId) || undefined} />
                 <SupportWritingCard hideCard authorId={Number((posts?.[0] as any)?.authorId) || undefined} />
@@ -431,8 +435,6 @@ export default function Home() {
                 Install on your phone for a fast, immersive reading experience.
               </p>
             </motion.div>
-
-            <ContinueReadingBanner />
           </div>
         </div>
       )}
