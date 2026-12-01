@@ -582,9 +582,13 @@ body:not(.error-page-active):has(footer.site-footer ~ footer.site-footer) footer
 
 /* ---- Translation ------------------------------------------------------------
    First visit in a new language: hold the page hidden briefly while the first
-   translations arrive (lib/i18n/dom-translator.ts lifts this within ~2.5s). */
+   translations arrive (lib/i18n/dom-translator.ts lifts this within ~1.2s). */
 html.i18n-pending #root {
   opacity: 0;
+}
+/* …and the home page's background picture, which otherwise showed alone first. */
+html.i18n-pending body {
+  background-image: none !important;
 }
 #root {
   transition: opacity 0.2s ease;

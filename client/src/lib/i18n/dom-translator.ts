@@ -37,9 +37,35 @@ const waitingNodes = new Map<string, Set<Text>>();
 const waitingAttrs = new Map<string, Set<[Element, string]>>();
 const inFlight = new Set<string>();
 let flushTimer: number | undefined;
-let firstBatchDone: (() => void) | null = null;
 
 const storageKey = (code: string) => `i18n:ui:${code}`;
+
+/**
+ * Every interface translation already made for this language, read straight from the
+ * database (Supabase is always awake, unlike the API server, which can take a while to
+ * wake up). One request replaces many small ones on a visitor's first page.
+ */
+let dictReady: Promise<void> = Promise.resolve();
+async function fetchSharedDict(code: string): Promise<Dict> {
+  const env = import.meta.env as Record<string, string | undefined>;
+  const base = env.VITE_SUPABASE_URL;
+  const key = env.VITE_SUPABASE_ANON_KEY;
+  if (!base || !key) return {};
+  const url = `${base.replace(/\/$/, '')}/rest/v1/translations?select=source_text,translated_text&kind=eq.ui&lang=eq.${encodeURIComponent(code)}`;
+  const res = await fetch(url, { headers: { apikey: key }, credentials: 'omit' });
+  if (!res.ok) return {};
+  const rows: Array<{ source_text: string; translated_text: string }> = await res.json();
+  const out: Dict = {};
+  for (const r of rows) out[r.source_text] = r.translated_text;
+  return out;
+}
+const wait = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
+
+/** Apply translations that just became known to everything still waiting for them. */
+function applyKnownWaiting() {
+  const keys = [...waitingNodes.keys(), ...waitingUnits.keys(), ...waitingAttrs.keys()];
+  applyArrived(keys.filter((k) => dict[k] !== undefined));
+}
 
 function loadDict(code: string): Dict {
   try {
@@ -251,6 +277,11 @@ function applyArrived(sources: string[]) {
 
 async function flush() {
   if (!lang || disabled || !queue.size) return;
+  await Promise.race([dictReady, wait(1500)]);
+  // Strings the shared dictionary already covered don't need the server.
+  for (const s of [...queue]) if (dict[s] !== undefined) queue.delete(s);
+  applyKnownWaiting();
+  if (!queue.size) return;
   const batch = [...queue].slice(0, BATCH_SIZE);
   batch.forEach((s) => {
     queue.delete(s);
@@ -278,17 +309,14 @@ async function flush() {
     // Network hiccup: the strings are retried the next time they appear.
   } finally {
     batch.forEach((s) => inFlight.delete(s));
-    if (firstBatchDone) {
-      firstBatchDone();
-      firstBatchDone = null;
-    }
   }
 }
 
 /**
  * Start translating the page into `language`. On a first visit in that language, the
- * page is briefly held hidden (at most ~2.5s) so visitors don't see English flash first;
- * afterwards translations come from this browser's copy instantly.
+ * page is briefly held hidden while the saved translations load (one request, ~1s at
+ * most); afterwards they come from this browser's copy instantly and are refreshed in
+ * the background.
  */
 export function startDomTranslator(language: SiteLanguage) {
   if (observer) return;
@@ -296,11 +324,20 @@ export function startDomTranslator(language: SiteLanguage) {
   dict = loadDict(language.code);
 
   const html = document.documentElement;
-  if (!Object.keys(dict).length) {
+  const hadLocalCopy = Object.keys(dict).length > 0;
+  dictReady = fetchSharedDict(language.code)
+    .then((shared) => {
+      Object.assign(dict, shared);
+      saveDict();
+      applyKnownWaiting();
+    })
+    .catch(() => {});
+  if (!hadLocalCopy) {
+    // First visit in this language: hold the page (background included) for the one
+    // quick dictionary request, at most ~1.2s, so English doesn't flash first.
     html.classList.add('i18n-pending');
     const reveal = () => html.classList.remove('i18n-pending');
-    firstBatchDone = reveal;
-    window.setTimeout(reveal, 2500);
+    void Promise.race([dictReady, wait(1200)]).then(reveal);
   }
 
   observer = new MutationObserver((records) => {
@@ -318,10 +355,6 @@ export function startDomTranslator(language: SiteLanguage) {
     attributeFilter: [...ATTRIBUTES],
   });
   scan(html);
-  if (!queue.size && firstBatchDone) {
-    html.classList.remove('i18n-pending');
-    firstBatchDone = null;
-  }
 }
 
 /** Translate one string through the same cache (for text built outside the DOM). */

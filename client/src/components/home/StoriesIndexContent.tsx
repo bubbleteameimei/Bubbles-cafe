@@ -1326,8 +1326,8 @@ export default function StoriesIndexContent() {
         type="website"
       />
       <div className="w-full pb-12 pt-0 flex-1 mx-0 px-4 sm:px-6 flex flex-col">
-        {/* Continue reading: an unfinished story, shown in a fixed, visible spot */}
-        <ContinueReadingBanner />
+        {/* Continue reading: an unfinished story, as a slim strip above the search */}
+        <ContinueReadingBanner className="mt-3 sm:mt-4" />
         {/* Search (not sticky: the page wrapper clips overflow, so sticky never engaged and only pushed the bar over the featured card) */}
         <div className="mt-2 sm:mt-4 mb-4">
           <div className="grid grid-cols-1 items-center gap-6">
