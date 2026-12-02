@@ -13,6 +13,8 @@ interface AuthButtonProps {
   rememberMe?: boolean;
   isSignIn: boolean;
   className?: string;
+  /** Sign-up succeeded but the account must be confirmed by email before signing in. */
+  onNeedsEmailConfirmation?: (email: string) => void;
 }
 
 export function AuthButton({ 
@@ -22,7 +24,8 @@ export function AuthButton({
   username, 
   rememberMe = false,
   isSignIn,
-  className = ''
+  className = '',
+  onNeedsEmailConfirmation,
 }: AuthButtonProps) {
   const [isLoading, setIsLoading] = useState(false);
   const { login, registerMutation } = useAuth();
@@ -138,6 +141,18 @@ export function AuthButton({
         
         if (!result) {
           throw new Error("Registration failed - no user data received");
+        }
+
+        // No account session yet: the confirmation email has to be clicked first. Say
+        // so, instead of "Account created" and a redirect (people then couldn't sign in).
+        if (!result.id) {
+          if (onNeedsEmailConfirmation) onNeedsEmailConfirmation(email.trim());
+          else
+            toast({
+              title: "Check your email",
+              description: `We sent a confirmation link to ${email.trim()}. Tap it to finish signing up.`,
+            });
+          return;
         }
         
         console.log("[Auth-Button] Registration successful, redirecting", { userId: result.id });

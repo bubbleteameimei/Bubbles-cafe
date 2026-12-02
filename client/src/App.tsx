@@ -274,7 +274,13 @@ const AppContent = () => {
 
   // Every page shows the same loading animation while its code loads (other routes used
   // to show a blank page). It appears only after a short delay, so fast loads don't flash.
-  const routeFallback = <RouteLoader label="Loading page" />;
+  // The loader itself is position: fixed, so this wrapper holds the page's place: without
+  // it the footer sat right under the navbar while a page's code downloaded, then jumped.
+  const routeFallback = (
+    <div className="min-h-screen">
+      <RouteLoader label="Loading page" />
+    </div>
+  );
   
 
   // Basic SEO: set canonical and defaults site-wide
@@ -562,7 +568,9 @@ const AppContent = () => {
         {/* Main content */}
         <React.Suspense fallback={routeFallback}>
           {/* Main content landmark for accessibility */}
-          <main id="main-content" tabIndex={-1} className="flex-1">
+          {/* min-h-screen: the footer starts below the fold while a page's content loads, so
+              it doesn't appear mid-screen and then jump down. */}
+          <main id="main-content" tabIndex={-1} className="flex-1 min-h-screen">
             {isReaderLike ? (
               <div key={locationStr} className="page-content">
                 <React.Suspense fallback={routeFallback}>

@@ -1,3 +1,4 @@
+import '@fontsource/special-elite/400.css';
 import React, { Component, type ReactNode } from "react";
 
 interface Props {

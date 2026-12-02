@@ -1,3 +1,4 @@
+import '@fontsource/special-elite/400.css';
 import React, { useEffect } from 'react';
 import { AlertCircle, RefreshCcw, Home, ArrowLeft } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";

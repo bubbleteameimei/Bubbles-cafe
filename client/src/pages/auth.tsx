@@ -30,6 +30,9 @@ export default function AuthPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  // Set after sign-up when the account must be confirmed by email first.
+  const [checkEmailFor, setCheckEmailFor] = useState<string | null>(null);
+  const [resending, setResending] = useState(false);
   const [, setLocation] = useLocation();
   const { login, registerMutation, error, isAuthenticated, isAuthReady } = useAuth();
 
@@ -190,6 +193,13 @@ export default function AuthPage() {
         if (!result) {
           throw new Error("Registration failed - no user data received");
         }
+
+        // Email confirmation needed: there's no session yet, so say so plainly instead
+        // of "Account created" (people then went home and couldn't sign in).
+        if (!(result as any).id) {
+          setCheckEmailFor(email.trim());
+          return;
+        }
         
         if (import.meta.env?.DEV) {
           console.log("[Auth] Registration successful, redirecting", { userId: result.id });
@@ -267,6 +277,57 @@ export default function AuthPage() {
   };
 
   // Social login is handled via Supabase OAuth redirect; no client-side success handler required
+
+  if (checkEmailFor) {
+    const resend = async () => {
+      setResending(true);
+      try {
+        const { initSupabase, supabase } = await import("@/lib/supabase");
+        if (!(await initSupabase())) throw new Error("Please try again shortly.");
+        const { error: resendError } = await supabase.auth.resend({
+          type: "signup",
+          email: checkEmailFor,
+          options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+        });
+        if (resendError) throw resendError;
+        toast({ title: "Email sent again", description: `Check ${checkEmailFor}, including the spam folder.` });
+      } catch (e) {
+        toast({
+          title: "Couldn't resend the email",
+          description: e instanceof Error ? e.message : "Please try again in a minute.",
+          variant: "destructive",
+        });
+      } finally {
+        setResending(false);
+      }
+    };
+    return (
+      <div className="container max-w-md mx-auto px-4 py-16">
+        <div className="rounded-xl border bg-card p-6 text-center space-y-4 shadow-sm">
+          <h1 className="text-2xl font-semibold">Check your email</h1>
+          <p className="text-muted-foreground">
+            We sent a confirmation link to <span className="font-medium text-foreground">{checkEmailFor}</span>. Tap
+            it to finish creating your account and you'll be signed in.
+          </p>
+          <p className="text-sm text-muted-foreground">Can't find it? Check your spam or junk folder.</p>
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+            <Button onClick={resend} disabled={resending} variant="outline">
+              {resending ? "Sending…" : "Resend email"}
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setCheckEmailFor(null);
+                setIsSignIn(true);
+              }}
+            >
+              Back to sign in
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="auth-container">
@@ -623,6 +684,7 @@ export default function AuthPage() {
                     confirmPassword={confirmPassword}
                     username={username}
                     isSignIn={false}
+                    onNeedsEmailConfirmation={(addr) => setCheckEmailFor(addr)}
                   />
                 </div>
                 
