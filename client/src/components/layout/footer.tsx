@@ -10,7 +10,10 @@ export default function Footer() {
   }, []);
 
   return (
+    // data-build: the site version (git commit), for checking which copy is live. It's
+    // in the page source / dev tools only, not shown to readers.
     <footer
+      data-build={__BUILD_ID__}
       className="site-footer w-full mt-10 bg-background/40 backdrop-blur-sm shadow-inner"
       style={{
         position: "relative",
@@ -107,7 +110,6 @@ export default function Footer() {
         <div className="mt-0 w-full flex flex-col items-center justify-center">
           <div className="text-xs font-medium text-foreground/80 whitespace-nowrap mb-1.5">
             © Bubble’s Cafe {new Date().getFullYear()}. All rights reserved.
-            <span className="ml-2 font-normal text-foreground/40" title="Site version">v{__BUILD_ID__}</span>
           </div>
           <LanguageSwitcher variant="full" className="mb-1.5 h-8 px-2 text-xs text-foreground/80" />
 
