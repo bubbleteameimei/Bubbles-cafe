@@ -148,18 +148,27 @@ async function generateStoriesSitemap() {
     }
   }
 
-  // Build XML
-  const urls = stories.map(
-    (s) => `  <url>
-    <loc>${escapeXml(s.loc)}</loc>
+  // Build XML. Reader stories also list their translated versions (?lang=...), which
+  // the site serves to search engines (middleware.ts), so Chinese readers can find them.
+  const ALT_LANGS = ['zh-CN', 'zh-TW'];
+  const alternates = (loc) => {
+    if (!loc.includes('/reader/')) return '';
+    const links = [`    <xhtml:link rel="alternate" hreflang="en" href="${escapeXml(loc)}"/>`]
+      .concat(ALT_LANGS.map((l) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${escapeXml(`${loc}?lang=${l}`)}"/>`));
+    return '\n' + links.join('\n');
+  };
+  const entry = (loc, s) => `  <url>
+    <loc>${escapeXml(loc)}</loc>
     <changefreq>${s.changefreq}</changefreq>
     <priority>${s.priority}</priority>
-    <lastmod>${s.lastmod}</lastmod>
-  </url>`
-  ).join('\n');
+    <lastmod>${s.lastmod}</lastmod>${alternates(s.loc)}
+  </url>`;
+  const urls = stories
+    .flatMap((s) => [entry(s.loc, s), ...(s.loc.includes('/reader/') ? ALT_LANGS.map((l) => entry(`${s.loc}?lang=${l}`, s)) : [])])
+    .join('\n');
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${urls}
 </urlset>
 `;

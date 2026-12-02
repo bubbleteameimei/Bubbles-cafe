@@ -24,8 +24,25 @@ export function detectDeviceLanguage(): SiteLanguage {
   return getLanguage(SOURCE_LANGUAGE)!;
 }
 
-/** The language to show the site in: the visitor's choice, otherwise their device language. */
+/**
+ * A link can choose the language with ?lang=zh-CN (search results and shared links for
+ * translated stories use this). It's remembered like a choice from the language menu.
+ */
+function readFromUrl(): SiteLanguage | null {
+  try {
+    const code = new URLSearchParams(window.location.search).get('lang');
+    const lang = code ? getLanguage(code) : null;
+    if (lang) localStorage.setItem(LANG_STORAGE_KEY, lang.code);
+    return lang;
+  } catch {
+    return null;
+  }
+}
+
+/** The language to show the site in: a ?lang= link, the visitor's choice, or their device language. */
 export function getSiteLanguage(): SiteLanguage {
+  const fromUrl = readFromUrl();
+  if (fromUrl) return fromUrl;
   const stored = readStored();
   const chosen = stored ? getLanguage(stored) : null;
   return chosen ?? detectDeviceLanguage();
