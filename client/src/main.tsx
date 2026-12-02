@@ -4,6 +4,7 @@ import "./styles/content-visibility.css";
 import "./index.css";
 
 import { createRoot } from "react-dom/client";
+import "@/lib/fonts";
 import React from "react";
 
 import { isCategoryAllowed } from "@/lib/cookie-manager";

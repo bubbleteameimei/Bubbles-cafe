@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from 'react';
+import { loadFont } from '@/lib/fonts';
 
 // Available font options
 export const FONT_FAMILIES = {
@@ -60,6 +61,7 @@ export function useFontFamily() {
 
   // Apply the font family when the component mounts and whenever it changes
   useEffect(() => {
+    void loadFont(fontFamily);
     // Update CSS custom property for global access in a rAF to avoid reflow thrash
     const raf = requestAnimationFrame(() => {
       document.documentElement.style.setProperty('--reader-font-family', FONT_FAMILIES[fontFamily].family);

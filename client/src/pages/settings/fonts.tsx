@@ -1,3 +1,4 @@
+import { loadFont } from '@/lib/fonts';
 import { useEffect, useState } from "react";
 import { 
   Card, 
@@ -29,25 +30,8 @@ export default function FontSettingsPage() {
 
   // Load fonts on component mount
   useEffect(() => {
-    // Preload all fonts for preview
-    const fontUrls = {
-      'cormorant': 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap',
-      'merriweather': 'https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,400;0,700;1,300;1,400&display=swap',
-      'lora': 'https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap',
-      'roboto': 'https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;1,300;1,400&display=swap',
-      'opensans': 'https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap',
-      'literata': 'https://fonts.googleapis.com/css2?family=Literata:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap',
-    };
-    
-    Object.entries(fontUrls).forEach(([font, url]) => {
-      const existingLink = document.querySelector(`link[href="${url}"]`);
-      if (!existingLink) {
-        const fontLink = document.createElement('link');
-        fontLink.rel = 'stylesheet';
-        fontLink.href = url;
-        document.head.appendChild(fontLink);
-      }
-    });
+    // Load every reader font so the previews show the real thing (bundled with the site).
+    ['cormorant', 'merriweather', 'lora', 'roboto', 'opensans', 'literata'].forEach((key) => void loadFont(key));
     
     // Apply custom line spacing
     document.documentElement.style.setProperty('--reader-line-spacing', lineSpacing.toString());

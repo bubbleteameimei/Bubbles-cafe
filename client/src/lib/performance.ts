@@ -94,15 +94,8 @@ export class FontOptimizer {
       'Crimson+Text:400,600,700'
     ];
 
-    fonts.forEach(font => {
-      const link = document.createElement('link');
-      link.rel = 'preload';
-      link.as = 'font';
-      link.type = 'font/woff2';
-      link.crossOrigin = 'anonymous';
-      link.href = `https://fonts.googleapis.com/css2?family=${font}&display=swap`;
-      document.head.appendChild(link);
-    });
+    // Fonts are bundled with the site now (lib/fonts.ts); nothing to fetch from Google.
+    void fonts;
   }
 
   static optimizeRenderBlocking() {

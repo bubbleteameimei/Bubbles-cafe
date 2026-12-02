@@ -26,17 +26,6 @@ export function CreepyTextGlitch({ text, className = "", intensityFactor = 1 }: 
   const cycleRef = useRef(0);
   const nextCleanAtRef = useRef<number>(4);
   
-  // Ensure required display fonts are available for the glitch header
-  useEffect(() => {
-    const id = 'glitch-fonts-link';
-    if (!document.getElementById(id)) {
-      const link = document.createElement('link');
-      link.id = id;
-      link.rel = 'stylesheet';
-      link.href = 'https://fonts.googleapis.com/css2?family=Castoro+Titling&family=Gilda+Display&family=Newsreader:wght@400;600&family=Cormorant+Garamond:wght@400;600&display=swap';
-      document.head.appendChild(link);
-    }
-  }, []);
   
   // Cleanup function to clear all timeouts
   const clearAllTimeouts = () => {
