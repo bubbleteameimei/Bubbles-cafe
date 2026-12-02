@@ -44,8 +44,22 @@ const FRONTEND_URL = process.env.FRONTEND_URL || 'https://bubblescafe.space';
 // MIDDLEWARE
 // ============================================================================
 
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ limit: '10mb', extended: true }));
+// Don't advertise the server software.
+app.disable('x-powered-by');
+
+// Standard security headers for every API response.
+app.use((_req: Request, res: Response, next: NextFunction) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  next();
+});
+
+// 2 MB is plenty (the largest body is an admin saving a story); a smaller cap limits
+// memory-exhaustion attempts against request validation.
+app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ limit: '2mb', extended: true }));
 
 // CORS — allow the frontend and all preview environments
 const corsOptions = {
