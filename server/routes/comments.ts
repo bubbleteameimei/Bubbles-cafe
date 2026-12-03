@@ -22,7 +22,7 @@ import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { db } from '../db';
-import { commentVotes, comments, posts, reportedContent } from '@shared/schema';
+import { commentVotes, comments, posts, reportedContent, users } from '@shared/schema';
 import { getOptionalUser, requireAdmin, type TokenPayload } from '../auth-google';
 
 interface Caller {
@@ -173,7 +173,12 @@ export function registerCommentsRoutes() {
 
       const status = (body.moderationStatus || '').toLowerCase();
       const hold = body.needsModeration === true || status === 'flagged' || status === 'under_review';
-      const author = cleanText(body.author || '') || (caller.user ? caller.user.email.split('@')[0] : 'Guest');
+      let author = cleanText(body.author || '') || (caller.user ? caller.user.email.split('@')[0] : 'Guest');
+      // Readers who chose to stay anonymous (Settings → Profile → Visibility).
+      if (caller.user) {
+        const [me] = await db.select({ metadata: users.metadata }).from(users).where(eq(users.id, caller.user.userId)).limit(1);
+        if ((me?.metadata as any)?.displayMode === 'anonymous') author = 'Anonymous';
+      }
 
       const metadata: Record<string, unknown> = {
         author,

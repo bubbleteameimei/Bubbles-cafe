@@ -126,6 +126,12 @@ try {
   }
 })();
 
+// Story typography the reader saved in Settings → Fonts (if any).
+import { applyTypography, loadTypography } from "@/lib/reader-typography";
+try {
+  applyTypography(loadTypography());
+} catch {}
+
 // Show the site in the visitor's language (their choice, or their phone's language).
 import { getSiteLanguage, isTranslating } from "@/lib/i18n/site-language";
 import { startDomTranslator } from "@/lib/i18n/dom-translator";

@@ -368,7 +368,7 @@ export default function AdminUsersPage() {
             </AlertDialogTitle>
             <AlertDialogDescription>
               {confirm?.kind === "delete"
-                ? "Their account, bookmarks and reading progress are removed. Their comments stay, shown without a name. This can't be undone."
+                ? "Their account, comments, likes, bookmarks and reading progress are removed. Stories they published are moved to you. This can't be undone."
                 : "They're signed out and can't sign in again until you unban them."}
             </AlertDialogDescription>
           </AlertDialogHeader>

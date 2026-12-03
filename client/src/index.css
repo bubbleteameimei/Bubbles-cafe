@@ -608,3 +608,12 @@ html.i18n-rtl blockquote {
 html.i18n-rtl .story-content {
   text-align: right;
 }
+
+/* Story typography saved in Settings → Fonts (lib/reader-typography.ts). Only active
+   once a reader has saved their own; otherwise reader-typography.css applies. */
+html[data-reader-typography] .story-content p,
+html[data-reader-typography] .story-content .story-paragraph {
+  line-height: var(--reader-line-spacing) !important;
+  margin-bottom: var(--reader-paragraph-spacing) !important;
+  text-align: var(--reader-text-align) !important;
+}

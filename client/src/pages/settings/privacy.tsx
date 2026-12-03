@@ -1,3 +1,4 @@
+import { apiJson } from "@/lib/api";
 import React, { useMemo } from 'react';
 import { 
   Card, 
@@ -104,36 +105,53 @@ export default function PrivacySettingsPage() {
     acceptEssentialOnly();
   };
   
-  // Handle account data deletion
+  // Delete reading history, bookmarks, likes and saved preferences (the account stays).
   const handleDeleteAccountData = async () => {
     setIsDeleting(true);
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
+      await apiJson<any>("DELETE", "/api/users/me/data");
+      // Also forget what this device kept (reading positions, bookmark cache).
+      try {
+        Object.keys(localStorage)
+          .filter((k) => /^(readingProgress_|bookmark|continueReading)/i.test(k))
+          .forEach((k) => localStorage.removeItem(k));
+      } catch {}
       toast({
         title: "Data deleted",
-        description: "Your account data has been successfully deleted",
-        variant: "default",
+        description: "Your reading history, bookmarks, likes and saved preferences have been deleted.",
       });
     } catch (error) {
       toast({
-        title: "Error",
-        description: "Failed to delete account data. Please try again.",
+        title: "Couldn't delete your data",
+        description: error instanceof Error ? error.message : "Please try again.",
         variant: "destructive",
       });
     } finally {
       setIsDeleting(false);
     }
   };
-  
-  // Handle data export request
-  const handleRequestDataExport = () => {
-    toast({
-      title: "Data Export Feature Removed",
-      description: "The data export functionality has been removed for security and performance reasons. Please contact support if you need your data.",
-      variant: "destructive"
-    });
+
+  // Download everything the site stores about this account, as a JSON file.
+  const handleRequestDataExport = async () => {
+    try {
+      const data = await apiJson<any>("GET", "/api/users/me/export");
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "bubbles-cafe-my-data.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast({ title: "Your data is downloading", description: "Saved as bubbles-cafe-my-data.json." });
+    } catch (error) {
+      toast({
+        title: "Couldn't export your data",
+        description: error instanceof Error ? error.message : "Please sign in and try again.",
+        variant: "destructive",
+      });
+    }
   };
 
   return (

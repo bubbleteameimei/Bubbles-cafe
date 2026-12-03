@@ -72,39 +72,44 @@ const toastReducer = (state: ToastState, action: ToastActionType): ToastState =>
   }
 };
 
-// Initial state
-const initialState: ToastState = {
-  toasts: [],
-};
+// One shared list for the whole app. (Each component used to keep its own list, so
+// messages sent from pages never reached the <Toaster /> that draws them: "saved",
+// "deleted" and error messages were silently dropped.)
+let memoryState: ToastState = { toasts: [] };
+const listeners = new Set<(state: ToastState) => void>();
 
-// UseToast hook
+function dispatch(action: ToastActionType) {
+  memoryState = toastReducer(memoryState, action);
+  listeners.forEach((listener) => listener(memoryState));
+}
+
+/** Show a message. Can be called from anywhere, not only components. */
+export function toast(props: ToastInput) {
+  dispatch({ type: "ADD_TOAST", toast: props });
+}
+
+function dismiss(id: string) {
+  dispatch({ type: "DISMISS_TOAST", id });
+}
+
+function dismissAll() {
+  dispatch({ type: "DISMISS_ALL" });
+}
+
 export function useToast() {
-  const [state, dispatch] = React.useReducer(toastReducer, initialState);
+  const [state, setState] = React.useState<ToastState>(memoryState);
 
-  // Create a toast with a specific variant
-  const createToast = React.useCallback(
-    (props: ToastInput) => {
-      dispatch({ type: "ADD_TOAST", toast: props });
-    },
-    [dispatch]
-  );
-
-  // Dismiss a specific toast
-  const dismiss = React.useCallback(
-    (id: string) => {
-      dispatch({ type: "DISMISS_TOAST", id });
-    },
-    [dispatch]
-  );
-
-  // Dismiss all toasts
-  const dismissAll = React.useCallback(() => {
-    dispatch({ type: "DISMISS_ALL" });
-  }, [dispatch]);
+  React.useEffect(() => {
+    listeners.add(setState);
+    setState(memoryState);
+    return () => {
+      listeners.delete(setState);
+    };
+  }, []);
 
   return {
     toasts: state.toasts,
-    toast: createToast,
+    toast,
     dismiss,
     dismissAll,
   };
