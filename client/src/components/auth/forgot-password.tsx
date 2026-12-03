@@ -35,7 +35,7 @@ export function ForgotPasswordDialog() {
       return true;
     } catch (error) {
       if (error instanceof z.ZodError) {
-        setEmailError(error.errors[0]?.message || 'Invalid email');
+        setEmailError(error.issues[0]?.message || 'Invalid email');
       } else {
         setEmailError('Please enter a valid email address');
       }

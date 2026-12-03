@@ -369,7 +369,7 @@ export function registerAdminRoutes() {
     themeCategory: z.string().max(50).nullable().optional(),
     isSecret: z.boolean().optional(),
     matureContent: z.boolean().optional(),
-    metadata: z.record(z.unknown()).optional(),
+    metadata: z.record(z.string(), z.unknown()).optional(),
   });
 
   // Write a new story as the site (admin) author.
@@ -414,7 +414,7 @@ export function registerAdminRoutes() {
     themeCategory: z.string().max(50).nullable().optional(),
     isSecret: z.boolean().optional(),
     matureContent: z.boolean().optional(),
-    metadata: z.record(z.unknown()).optional(),
+    metadata: z.record(z.string(), z.unknown()).optional(),
   });
 
   router.patch('/posts/:id', async (req, res) => {

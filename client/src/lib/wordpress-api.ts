@@ -54,7 +54,7 @@ export const wordpressPostSchema = z
     featured_media: z.number().optional(),
     categories: z.array(z.number()).optional(),
     tags: z.array(z.number()).optional(),
-    meta: z.record(z.any()).optional(),
+    meta: z.record(z.string(), z.any()).optional(),
   })
   .passthrough(); // Allow additional properties
 
