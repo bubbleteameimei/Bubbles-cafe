@@ -63,7 +63,7 @@ export default function ContactForm() {
   const [statusMessage, setStatusMessage] = useState("");
   const [isCustomSubject, setIsCustomSubject] = useState(false);
   
-  const form = useForm<ContactFormValues>({
+  const form = useForm<z.input<typeof contactFormSchema>, unknown, ContactFormValues>({
     resolver: zodResolver(contactFormSchema),
     defaultValues: {
       name: "",

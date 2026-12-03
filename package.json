@@ -61,7 +61,7 @@
     "@fontsource/roboto": "^5.3.0",
     "@fontsource/space-mono": "^5.3.0",
     "@fontsource/special-elite": "^5.3.0",
-    "@hookform/resolvers": "^3.10.0",
+    "@hookform/resolvers": "^5.2.2",
     "@iconify/react": "^4.1.1",
     "@jridgewell/trace-mapping": "^0.3.25",
     "@radix-ui/react-accordion": "^1.2.1",
@@ -126,7 +126,7 @@
     "dompurify": "^3.0.9",
     "dotenv": "^17.2.2",
     "drizzle-orm": "^0.45.4",
-    "drizzle-zod": "^0.7.0",
+    "drizzle-zod": "^0.8.3",
     "embla-carousel-react": "^8.3.0",
     "express": "^4.21.2",
     "express-rate-limit": "^7.5.0",
@@ -180,7 +180,7 @@
     "workbox-strategies": "^7.3.0",
     "wouter": "^3.3.5",
     "ws": "^8.18.0",
-    "zod": "^3.23.8"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.1",

@@ -65,7 +65,7 @@ loadEnvFile();
 // Environment variable validation schema
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
-  PORT: z.string().transform(Number).default('5000'),
+  PORT: z.string().default('5000').transform(Number),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
   SESSION_SECRET: z.string().default('horror-stories-session-secret-development-only-change-this-in-production-environment'),
   FRONTEND_URL: z.string().url().optional(),
@@ -119,7 +119,7 @@ function validateEnv() {
     if (error instanceof z.ZodError) {
       try {
         process.stderr.write('Environment validation failed:\n');
-        error.errors.forEach((err) => {
+        error.issues.forEach((err) => {
           process.stderr.write(`  - ${err.path.join('.')}: ${err.message}\n`);
         });
         process.stderr.write('\nPlease check your environment variables and try again.\n');

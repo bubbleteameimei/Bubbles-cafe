@@ -83,7 +83,7 @@ export default function PostEditor({ post, onClose, onSaveSuccess }: PostEditorP
   const [previewContent, setPreviewContent] = useState("");
 
   // Set up form with default values
-  const form = useForm<PostFormValues>({
+  const form = useForm<z.input<typeof postSchema>, unknown, PostFormValues>({
     resolver: zodResolver(postSchema),
     defaultValues: {
       title: post?.title || "",

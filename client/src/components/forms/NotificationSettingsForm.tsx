@@ -191,7 +191,7 @@ const timezoneOptions = {
 
 export function NotificationSettingsForm() {
   // Optimize form initialization with stable references
-  const form = useForm<z.infer<typeof NotificationFormSchema>>({
+  const form = useForm<z.input<typeof NotificationFormSchema>, unknown, z.infer<typeof NotificationFormSchema>>({
     resolver: zodResolver(NotificationFormSchema),
     defaultValues: defaultFormValues,
   })

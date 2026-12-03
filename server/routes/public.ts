@@ -101,7 +101,7 @@ const contactSchema = z.object({
   email: z.string().trim().email('A valid email is required').max(320),
   subject: z.string().trim().max(300).optional().default('Contact Form Submission'),
   message: z.string().trim().min(1, 'Message is required').max(10_000),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 const newsletterSchema = z.object({
@@ -118,7 +118,7 @@ const feedbackSchema = z.object({
   operatingSystem: optionalText(200),
   screenResolution: optionalText(50),
   userAgent: optionalText(1000),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 // ---------------------------------------------------------------------------
