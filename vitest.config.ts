@@ -80,11 +80,9 @@ export default defineConfig({
     include: ['client/src/**/*.test.{ts,tsx}', 'server/routes/**/*.test.ts'],
     exclude: ['**/node_modules/**', '**/dist/**', '**/backups/**', '**/Bubbles-cafe/**', '**/bubbles-cafe/**', '**/workspace/**', '**/*.bak.*', '**/*.old', '**/*.backup.*'],
     pool: 'threads',
-    poolOptions: {
-      threads: {
-        singleThread: true
-      }
-    },
+    // Vitest 4 replaced poolOptions.threads.singleThread with these two options
+    maxWorkers: 1,
+    isolate: false,
     coverage: {
       provider: 'v8',
       enabled: true,
@@ -122,7 +120,6 @@ export default defineConfig({
         '**/*.old',
         '**/*.backup.*'
       ],
-      all: false,
       clean: true,
       reportsDirectory: './coverage'
     }
