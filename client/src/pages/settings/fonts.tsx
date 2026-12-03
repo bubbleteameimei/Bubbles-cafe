@@ -1,4 +1,5 @@
 import { loadFont } from '@/lib/fonts';
+import { DEFAULT_TYPOGRAPHY, loadTypography, resetTypography, saveTypography, type ReaderTypography } from '@/lib/reader-typography';
 import { useEffect, useState } from "react";
 import { 
   Card, 
@@ -23,9 +24,10 @@ export default function FontSettingsPage() {
   const { fontSize, updateFontSize } = useFontSize();
   const { fontFamily, updateFontFamily, availableFonts } = useFontFamily();
   const [activeTab, setActiveTab] = useState("fonts");
-  const [lineSpacing, setLineSpacing] = useState(1.5);
-  const [paragraphSpacing, setParagraphSpacing] = useState(1.2);
-  const [textAlignment, setTextAlignment] = useState("left");
+  const saved = loadTypography() ?? DEFAULT_TYPOGRAPHY;
+  const [lineSpacing, setLineSpacing] = useState(saved.lineSpacing);
+  const [paragraphSpacing, setParagraphSpacing] = useState(saved.paragraphSpacing);
+  const [textAlignment, setTextAlignment] = useState<string>(saved.textAlign);
   const [isLoading, setIsLoading] = useState(false);
 
   // Load fonts on component mount
@@ -33,12 +35,7 @@ export default function FontSettingsPage() {
     // Load every reader font so the previews show the real thing (bundled with the site).
     ['cormorant', 'merriweather', 'lora', 'roboto', 'opensans', 'literata'].forEach((key) => void loadFont(key));
     
-    // Apply custom line spacing
-    document.documentElement.style.setProperty('--reader-line-spacing', lineSpacing.toString());
-    
-    // Apply paragraph spacing
-    document.documentElement.style.setProperty('--reader-paragraph-spacing', `${paragraphSpacing}em`);
-  }, [lineSpacing, paragraphSpacing]);
+  }, []);
 
   const handleFontSizeChange = (value: number[]) => {
     updateFontSize(value[0]);
@@ -62,13 +59,15 @@ export default function FontSettingsPage() {
   
   const saveReaderSettings = async () => {
     setIsLoading(true);
-    
-    // Simulate saving settings to the server
     try {
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
+      // Saved on this device and applied to every story (lib/reader-typography.ts).
+      saveTypography({
+        lineSpacing,
+        paragraphSpacing,
+        textAlign: (["left", "center", "justify"].includes(textAlignment) ? textAlignment : "justify") as ReaderTypography["textAlign"],
+      });
       toast.success("Typography settings saved", {
-        description: "Your reading preferences have been updated."
+        description: "Stories will use these settings on this device.",
       });
     } catch (error) {
       toast.error("Failed to save settings", {
@@ -358,10 +357,12 @@ export default function FontSettingsPage() {
               <Button 
                 variant="outline"
                 onClick={() => {
-                  // Reset to defaults
-                  setLineSpacing(1.5);
-                  setParagraphSpacing(1.2);
-                  setTextAlignment("left");
+                  // Back to the site's default story styling (and forget the saved choice).
+                  setLineSpacing(DEFAULT_TYPOGRAPHY.lineSpacing);
+                  setParagraphSpacing(DEFAULT_TYPOGRAPHY.paragraphSpacing);
+                  setTextAlignment(DEFAULT_TYPOGRAPHY.textAlign);
+                  resetTypography();
+                  toast.success("Typography reset", { description: "Stories use the default styling again." });
                 }}
               >
                 Reset to Defaults

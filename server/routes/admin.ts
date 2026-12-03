@@ -21,6 +21,7 @@ import {
 } from '@shared/schema';
 import { adminEmails, invalidateUserTokens, requireAdmin } from '../auth-google';
 import { createSupabaseServiceRoleClient } from '../utils/supabase';
+import { deleteAccount } from '../services/account-data';
 import crypto from 'node:crypto';
 import {
   getSyncLogs,
@@ -315,24 +316,8 @@ export function registerAdminRoutes() {
       if (isOwnerEmail(target.email)) return res.status(400).json({ error: "The site owner account can't be deleted" });
       const adminId = (req as any).user.userId as number;
 
-      await db.transaction(async (tx: any) => {
-        await tx.execute(sql`UPDATE posts SET author_id = ${adminId} WHERE author_id = ${target.id}`);
-        await tx.execute(sql`DELETE FROM author_stats WHERE author_id = ${target.id}`);
-        await tx.execute(sql`DELETE FROM reading_streaks WHERE user_id = ${target.id}`);
-        await tx.execute(sql`DELETE FROM user_preferences WHERE user_id = ${target.id}`);
-        await tx.delete(users).where(eq(users.id, target.id));
-      });
+      await deleteAccount(target, { reassignAdminPostsTo: adminId });
       invalidateUserTokens(target.id);
-
-      // Remove their Google sign-in record as well, best effort.
-      const supabaseId = (target.metadata as any)?.supabaseId;
-      if (supabaseId) {
-        try {
-          await createSupabaseServiceRoleClient().auth.admin.deleteUser(supabaseId);
-        } catch (e) {
-          console.warn('Could not delete Supabase auth user:', e);
-        }
-      }
       return res.json({ success: true });
     } catch (error) {
       console.error('Error deleting user:', error);

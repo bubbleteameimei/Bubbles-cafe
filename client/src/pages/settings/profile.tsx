@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase, initSupabase } from '@/lib/supabase';
 import { apiJson } from "@/lib/api";
@@ -74,16 +75,14 @@ const profileFormSchema = z.object({
 // Schema for profile visibility settings
 const visibilitySchema = z.object({
   displayMode: z.enum(["username", "anonymous"]),
-  showReadingHistory: z.boolean(),
-  showBookmarks: z.boolean(),
-  allowMentions: z.boolean(),
 });
 
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
 type VisibilityValues = z.infer<typeof visibilitySchema>;
 
 export default function ProfileSettingsPage() {
-  const { user, checkAuth, isAuthenticated, isAuthReady } = useAuth();
+  const { user, checkAuth, isAuthenticated, isAuthReady, logout } = useAuth();
+  const [, navigate] = useLocation();
   const { toast: showToast } = useToast();
   const [activeTab, setActiveTab] = useState("personal");
   const [isDeactivating, setIsDeactivating] = useState(false);
@@ -108,10 +107,7 @@ export default function ProfileSettingsPage() {
   const visibilityForm = useForm<VisibilityValues>({
     resolver: zodResolver(visibilitySchema),
     defaultValues: {
-      displayMode: "username",
-      showReadingHistory: true,
-      showBookmarks: false,
-      allowMentions: true,
+      displayMode: ((user as any)?.metadata?.displayMode === "anonymous" ? "anonymous" : "username"),
     },
   });
 
@@ -139,26 +135,33 @@ export default function ProfileSettingsPage() {
       return;
     }
     
-    // Show loading state
+    // Shrink to a 256px square JPEG (a few dozen KB) so it saves quickly with the profile.
     setIsUploadingAvatar(true);
-    
-    // Create a preview of the selected image
     const reader = new FileReader();
-    reader.onload = (e) => {
-      if (e.target?.result) {
-        setAvatarPreview(e.target.result as string);
-      }
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 256;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        const side = Math.min(img.width, img.height);
+        ctx?.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+        setAvatarPreview(canvas.toDataURL("image/jpeg", 0.85));
+        setIsUploadingAvatar(false);
+        showToast({
+          title: "New picture ready",
+          description: "Press Save changes to keep it.",
+        });
+      };
+      img.onerror = () => {
+        setIsUploadingAvatar(false);
+        showToast({ title: "Couldn't read that picture", description: "Try a different image.", variant: "destructive" });
+      };
+      img.src = reader.result as string;
     };
     reader.readAsDataURL(file);
-
-    // Simulate upload (would be replaced with actual API call)
-    setTimeout(() => {
-      setIsUploadingAvatar(false);
-      showToast({
-        title: "Avatar updated",
-        description: "Your profile picture has been updated successfully.",
-      });
-    }, 1500);
   };
 
   const onProfileSubmit = async (data: ProfileFormValues) => {
@@ -212,16 +215,17 @@ export default function ProfileSettingsPage() {
 
   const onVisibilitySubmit = async (data: VisibilityValues) => {
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 800));
-      
-      // Success notification
+      await apiJson<any>('POST', '/api/auth/update-profile', { metadata: { displayMode: data.displayMode } });
+      try { await checkAuth(); } catch {}
       toast.success("Visibility settings updated", {
-        description: `Your profile is now set to ${data.displayMode === 'username' ? 'display your username' : 'remain anonymous'}.`,
+        description:
+          data.displayMode === 'anonymous'
+            ? 'New comments you post will show as "Anonymous".'
+            : 'New comments you post will show your username.',
       });
     } catch (error) {
       toast.error("Failed to update visibility settings", {
-        description: "Please try again."
+        description: error instanceof Error ? error.message : "Please try again.",
       });
     }
   };
@@ -229,18 +233,24 @@ export default function ProfileSettingsPage() {
   const handleDeactivateAccount = async () => {
     setIsDeactivating(true);
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      toast.success("Account deactivated", {
-        description: "Your account has been deactivated successfully."
+      await apiJson<any>('DELETE', '/api/users/me');
+      // The account is gone on the server; sign this device out and clear what it kept.
+      try { await logout(); } catch {}
+      try {
+        Object.keys(localStorage)
+          .filter((k) => /^(readingProgress_|bookmark|auth|continueReading)/i.test(k))
+          .forEach((k) => localStorage.removeItem(k));
+      } catch {}
+      toast.success("Account deleted", {
+        description: "Your account and its data have been permanently deleted.",
       });
+      navigate("/", { replace: true });
     } catch (error) {
-      toast.error("Failed to deactivate account", {
-        description: "Please try again."
+      toast.error("Couldn't delete your account", {
+        description: error instanceof Error ? error.message : "Please try again.",
       });
+      setIsDeactivating(false);
     }
-    setIsDeactivating(false);
   };
 
   if (isAuthReady && !isAuthenticated) {
@@ -507,14 +517,14 @@ export default function ProfileSettingsPage() {
             </CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground mb-4">
-                Once you deactivate your account, all your data will be permanently deleted.
+                Deleting your account permanently removes it with your comments, bookmarks, reading history and likes.
                 This action cannot be undone.
               </p>
               
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <Button variant="destructive" size="sm">
-                    Deactivate Account
+                    Delete account
                   </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent>
@@ -535,10 +545,10 @@ export default function ProfileSettingsPage() {
                       {isDeactivating ? (
                         <>
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Deactivating...
+                          Deleting...
                         </>
                       ) : (
-                        "Yes, deactivate my account"
+                        "Yes, delete my account"
                       )}
                     </AlertDialogAction>
                   </AlertDialogFooter>
@@ -606,94 +616,11 @@ export default function ProfileSettingsPage() {
                       />
                     </div>
 
-                    <Separator className="my-4" />
-                    
-                    <div className="space-y-4">
-                      <h3 className="text-sm font-medium">Additional Visibility Settings</h3>
-                      
-                      <FormField
-                        control={visibilityForm.control}
-                        name="showReadingHistory"
-                        render={({ field }) => (
-                          <FormItem className="flex flex-row items-start space-x-3 space-y-0 bg-muted/40 rounded-md p-3">
-                            <FormControl>
-                              <RadioGroup value={field.value ? 'on' : 'off'} onValueChange={(v) => field.onChange(v === 'on')}>
-                                <div className="flex items-center space-x-2 mt-1">
-                                  <RadioGroupItem value="on" id="showReadingHistory-on" />
-                                  <Label htmlFor="showReadingHistory-on">On</Label>
-                                  <RadioGroupItem value="off" id="showReadingHistory-off" />
-                                  <Label htmlFor="showReadingHistory-off">Off</Label>
-                                </div>
-                              </RadioGroup>
-                            </FormControl>
-                            <div className="space-y-1.5">
-                              <Label className="font-medium">Show Reading History</Label>
-                              <FormDescription className="text-sm text-muted-foreground leading-snug">
-                                Allow others to see what stories you've read recently on your profile page
-                              </FormDescription>
-                            </div>
-                          </FormItem>
-                        )}
-                      />
-                      
-                      <FormField
-                        control={visibilityForm.control}
-                        name="showBookmarks"
-                        render={({ field }) => (
-                          <FormItem className="flex flex-row items-start space-x-3 space-y-0 bg-muted/40 rounded-md p-3">
-                            <FormControl>
-                              <RadioGroup value={field.value ? 'on' : 'off'} onValueChange={(v) => field.onChange(v === 'on')}>
-                                <div className="flex items-center space-x-2 mt-1">
-                                  <RadioGroupItem value="on" id="showBookmarks-on" />
-                                  <Label htmlFor="showBookmarks-on">On</Label>
-                                  <RadioGroupItem value="off" id="showBookmarks-off" />
-                                  <Label htmlFor="showBookmarks-off">Off</Label>
-                                </div>
-                              </RadioGroup>
-                            </FormControl>
-                            <div className="space-y-1.5">
-                              <Label className="font-medium">Show Bookmarks</Label>
-                              <FormDescription className="text-sm text-muted-foreground leading-snug">
-                                Allow others to see your bookmarked stories on your profile page
-                              </FormDescription>
-                            </div>
-                          </FormItem>
-                        )}
-                      />
-                      
-                      <FormField
-                        control={visibilityForm.control}
-                        name="allowMentions"
-                        render={({ field }) => (
-                          <FormItem className="flex flex-row items-start space-x-3 space-y-0 bg-muted/40 rounded-md p-3">
-                            <FormControl>
-                              <RadioGroup value={field.value ? 'on' : 'off'} onValueChange={(v) => field.onChange(v === 'on')}>
-                                <div className="flex items-center space-x-2 mt-1">
-                                  <RadioGroupItem value="on" id="allowMentions-on" />
-                                  <Label htmlFor="allowMentions-on">On</Label>
-                                  <RadioGroupItem value="off" id="allowMentions-off" />
-                                  <Label htmlFor="allowMentions-off">Off</Label>
-                                </div>
-                              </RadioGroup>
-                            </FormControl>
-                            <div className="space-y-1.5">
-                              <Label className="font-medium">Allow @Mentions</Label>
-                              <FormDescription className="text-sm text-muted-foreground leading-snug">
-                                Allow other users to mention you in comments using @username
-                              </FormDescription>
-                            </div>
-                          </FormItem>
-                        )}
-                      />
-                    </div>
                   </div>
                 </form>
               </Form>
             </CardContent>
             <CardFooter className="border-t px-6 py-4 flex justify-between">
-              <div className="text-sm text-muted-foreground">
-                Last updated: {new Date().toLocaleDateString()}
-              </div>
               <Button
                 type="submit"
                 form="visibility-form"

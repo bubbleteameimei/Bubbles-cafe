@@ -2,11 +2,77 @@ import { Router, Request, Response } from 'express';
 import { db } from '../db';
 import { users } from '@shared/schema';
 import { eq } from 'drizzle-orm';
-import { verifyAuthToken } from '../auth-google';
+import { adminEmails, invalidateUserTokens, verifyAuthToken } from '../auth-google';
+import { deleteAccount, deletePersonalData, hasAdminPosts } from '../services/account-data';
+import { sql } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
 
 export function registerUserRoutes() {
   const router = Router();
+
+  // ---- the signed-in reader's own account (before /:id so "me" isn't read as an id) ----
+
+  /** DELETE /api/users/me/data: delete reading history, bookmarks, votes and preferences. */
+  router.delete('/me/data', verifyAuthToken, async (req: Request, res: Response) => {
+    try {
+      const userId = (req as any).user.userId as number;
+      await deletePersonalData(userId);
+      return res.json({ success: true });
+    } catch (error) {
+      console.error('Error deleting account data:', error);
+      return res.status(500).json({ error: 'Failed to delete your data' });
+    }
+  });
+
+  /** GET /api/users/me/export: everything the site stores about the reader, as JSON. */
+  router.get('/me/export', verifyAuthToken, async (req: Request, res: Response) => {
+    try {
+      const userId = (req as any).user.userId as number;
+      const rows = (r: any) => (Array.isArray(r) ? r : r?.rows ?? []);
+      const [account] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+      if (!account) return res.status(404).json({ error: 'Account not found' });
+      const { password_hash, ...profile } = account as any;
+      const q = async (query: ReturnType<typeof sql>) => rows(await db.execute(query));
+      const data = {
+        exportedAt: new Date().toISOString(),
+        profile,
+        comments: await q(sql`SELECT id, post_id, content, created_at FROM comments WHERE user_id = ${userId} ORDER BY created_at`),
+        bookmarks: await q(sql`SELECT * FROM bookmarks WHERE user_id = ${userId}`),
+        readingProgress: await q(sql`SELECT * FROM reading_progress WHERE user_id = ${userId}`),
+        likesAndDislikes: await q(sql`SELECT post_id, state, created_at FROM post_reactions WHERE user_key = ${`user:${userId}`}`),
+        stories: await q(sql`SELECT id, title, slug, created_at FROM posts WHERE author_id = ${userId}`),
+      };
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Content-Disposition', 'attachment; filename="bubbles-cafe-my-data.json"');
+      return res.json(data);
+    } catch (error) {
+      console.error('Error exporting account data:', error);
+      return res.status(500).json({ error: 'Failed to export your data' });
+    }
+  });
+
+  /** DELETE /api/users/me: permanently delete the reader's own account. */
+  router.delete('/me', verifyAuthToken, async (req: Request, res: Response) => {
+    try {
+      const userId = (req as any).user.userId as number;
+      const [account] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+      if (!account) return res.status(404).json({ error: 'Account not found' });
+      if (adminEmails().includes(String(account.email).toLowerCase())) {
+        return res.status(400).json({ error: "The site owner's account can't be deleted." });
+      }
+      if (await hasAdminPosts(userId)) {
+        return res
+          .status(400)
+          .json({ error: 'This account published site stories. Ask the site owner to move them before deleting it.' });
+      }
+      await deleteAccount(account as any);
+      invalidateUserTokens(userId);
+      return res.json({ success: true });
+    } catch (error) {
+      console.error('Error deleting own account:', error);
+      return res.status(500).json({ error: 'Failed to delete your account' });
+    }
+  });
 
   /**
    * GET /api/users/:id
