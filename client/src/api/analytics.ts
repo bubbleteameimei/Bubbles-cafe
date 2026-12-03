@@ -20,89 +20,9 @@ export interface DeviceDistribution {
   tablet: number;
 }
 
-/**
- * Fetches reading time analytics data - uses public endpoint that doesn't require authentication
- */
-export async function getReadingTimeAnalytics(): Promise<ReadingTimeAnalytics> {
-  const API_BASE = getApiBaseUrl();
-  const url = API_BASE ? `${API_BASE}/api/analytics/reading-time-test` : '/api/analytics/reading-time-test';
-  const response = await fetch(url, {
-    method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    credentials: 'include',
-  });
-  
-  if (!response.ok) {
-    throw new Error('Failed to fetch reading time analytics');
-  }
-  
-  return response.json();
-}
 
-/**
- * Fetches device analytics data - uses public endpoint that doesn't require authentication
- */
-export async function getDeviceAnalytics(): Promise<any> {
-  const API_BASE = getApiBaseUrl();
-  const url = API_BASE ? `${API_BASE}/api/analytics/devices-test` : '/api/analytics/devices-test';
-  const response = await fetch(url, {
-    method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    credentials: 'include',
-  });
-  
-  if (!response.ok) {
-    throw new Error('Failed to fetch device analytics');
-  }
-  
-  return response.json();
-}
 
-/**
- * Fetches site-wide analytics data
- */
-export async function getSiteAnalytics(): Promise<SiteAnalytics> {
-  const API_BASE = getApiBaseUrl();
-  const url = API_BASE ? `${API_BASE}/api/analytics/site-test` : '/api/analytics/site-test';
-  const response = await fetch(url, {
-    method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    credentials: 'include',
-  });
-  
-  if (!response.ok) {
-    throw new Error('Failed to fetch site analytics');
-  }
-  
-  return response.json();
-}
 
-/**
- * Fetches device distribution analytics
- */
-export async function getDeviceDistribution(): Promise<DeviceDistribution> {
-  const API_BASE = getApiBaseUrl();
-  const url = API_BASE ? `${API_BASE}/api/analytics/device-distribution-test` : '/api/analytics/device-distribution-test';
-  const response = await fetch(url, {
-    method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    credentials: 'include',
-  });
-  
-  if (!response.ok) {
-    throw new Error('Failed to fetch device distribution');
-  }
-  
-  return response.json();
-}
 
 /**
  * Submits client-side performance metrics to the server
@@ -190,26 +110,6 @@ export async function recordInteraction(
   }
 }
 
-/**
- * Fetches engagement metrics - uses public endpoint that doesn't require authentication
- */
-export async function getEngagementMetrics(): Promise<any> {
-  const API_BASE = getApiBaseUrl();
-  const url = API_BASE ? `${API_BASE}/api/analytics/engagement-test` : '/api/analytics/engagement-test';
-  const response = await fetch(url, {
-    method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    credentials: 'include',
-  });
-  
-  if (!response.ok) {
-    throw new Error('Failed to fetch engagement metrics');
-  }
-  
-  return response.json();
-}
 
 /**
  * Track user engagement metrics (views, time spent, interactions)

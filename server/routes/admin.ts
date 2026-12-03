@@ -108,6 +108,60 @@ export function registerAdminRoutes() {
     }
   });
 
+  // ---- analytics overview ---------------------------------------------------
+  // What the site actually records: story views (analytics table), likes/dislikes
+  // (posts counters, plus the seeded baselines), comments and accounts. There is no
+  // per-day view log or device data, so the dashboard doesn't pretend to have them.
+  router.get('/analytics/overview', async (_req, res) => {
+    try {
+      const rows = (r: any) => (Array.isArray(r) ? r : r?.rows ?? []);
+      const [totals] = rows(
+        await db.execute(sql`
+          select
+            (select coalesce(sum(page_views), 0)::int from analytics) as views,
+            (select coalesce(sum(unique_visitors), 0)::int from analytics) as "uniqueVisitors",
+            (select count(*)::int from posts where coalesce(metadata->>'status', 'publish') not in ('draft', 'hidden', 'pending')) as stories,
+            (select count(*)::int from comments) as comments,
+            (select count(*)::int from users) as accounts,
+            (select coalesce(sum(likes_count), 0)::int from posts) as likes,
+            (select coalesce(sum(dislikes_count), 0)::int from posts) as dislikes,
+            (select coalesce(sum(coalesce(baseline_likes, 0) + coalesce(likes_count, 0)), 0)::int from posts) as "likesShown",
+            (select coalesce(sum(coalesce(baseline_dislikes, 0) + coalesce(dislikes_count, 0)), 0)::int from posts) as "dislikesShown"
+        `),
+      );
+      const topStories = rows(
+        await db.execute(sql`
+          select p.id, p.title, p.slug,
+                 coalesce(a.page_views, 0)::int as views,
+                 (coalesce(p.baseline_likes, 0) + coalesce(p.likes_count, 0))::int as likes,
+                 (coalesce(p.baseline_dislikes, 0) + coalesce(p.dislikes_count, 0))::int as dislikes,
+                 (select count(*)::int from comments c where c.post_id = p.id) as comments
+          from posts p
+          left join analytics a on a.post_id = p.id
+          where coalesce(p.metadata->>'status', 'publish') not in ('draft', 'hidden', 'pending')
+          order by views desc, likes desc, p.created_at desc
+          limit 10
+        `),
+      );
+      const last30Days = rows(
+        await db.execute(sql`
+          select to_char(d, 'YYYY-MM-DD') as date,
+                 (select count(*)::int from comments c where c.created_at::date = d) as comments,
+                 (select count(*)::int from post_reactions r where r.created_at::date = d) as reactions,
+                 (select count(*)::int from users u where u.created_at::date = d) as signups
+          from generate_series(current_date - 29, current_date, interval '1 day') as g(d0),
+               lateral (select g.d0::date as d) x
+          order by d
+        `),
+      );
+      res.set('Cache-Control', 'no-store');
+      return res.json({ totals: totals ?? {}, topStories, last30Days });
+    } catch (error) {
+      console.error('Error building analytics overview:', error);
+      return res.status(500).json({ error: 'Failed to load analytics' });
+    }
+  });
+
   // ---- users ---------------------------------------------------------------
   router.get('/users', async (req, res) => {
     try {
