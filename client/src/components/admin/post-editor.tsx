@@ -62,10 +62,10 @@ const postSchema = z.object({
   excerpt: z.string().optional(),
   content: z.string().min(10, "Content must be at least 10 characters long"),
   status: z.enum(["published", "draft", "pending", "hidden"]),
-  categories: z.array(z.string()).default([]),
+  categories: z.array(z.string()),
   featuredImage: z.string().optional(),
-  allowComments: z.boolean().default(true),
-  isFeatured: z.boolean().default(false)
+  allowComments: z.boolean(),
+  isFeatured: z.boolean()
 });
 
 export type PostFormValues = z.infer<typeof postSchema>;
@@ -83,7 +83,7 @@ export default function PostEditor({ post, onClose, onSaveSuccess }: PostEditorP
   const [previewContent, setPreviewContent] = useState("");
 
   // Set up form with default values
-  const form = useForm<z.input<typeof postSchema>, unknown, PostFormValues>({
+  const form = useForm<PostFormValues>({
     resolver: zodResolver(postSchema),
     defaultValues: {
       title: post?.title || "",

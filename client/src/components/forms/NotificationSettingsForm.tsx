@@ -24,11 +24,11 @@ import {
 
 // Schema defined outside component to prevent recreation on render (camelCase keys)
 const NotificationFormSchema = z.object({
-  storyUpdates: z.boolean().default(true),
-  communityActivity: z.boolean().default(true),
+  storyUpdates: z.boolean(),
+  communityActivity: z.boolean(),
   securityAlerts: z.boolean(),
-  readingReminders: z.boolean().default(false),
-  recommendations: z.boolean().default(true),
+  readingReminders: z.boolean(),
+  recommendations: z.boolean(),
   preferredTime: z.string().optional(),
   timezone: z.string().optional(),
 })
@@ -191,7 +191,7 @@ const timezoneOptions = {
 
 export function NotificationSettingsForm() {
   // Optimize form initialization with stable references
-  const form = useForm<z.input<typeof NotificationFormSchema>, unknown, z.infer<typeof NotificationFormSchema>>({
+  const form = useForm<z.infer<typeof NotificationFormSchema>>({
     resolver: zodResolver(NotificationFormSchema),
     defaultValues: defaultFormValues,
   })
