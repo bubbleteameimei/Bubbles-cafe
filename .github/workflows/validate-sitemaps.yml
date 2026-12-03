@@ -28,8 +28,8 @@ jobs:
 
       - name: Build (generates sitemaps)
         env:
-          SITE_URL: https://bubblescafe.space
-          BACKEND_BASE_URL: https://bubbles-cafe.onrender.com
+          SITE_URL: https://www.bubblescafe.space
+          BACKEND_BASE_URL: https://api.bubblescafe.space
         run: npm run build
 
       - name: Validate sitemaps and robots
@@ -39,8 +39,8 @@ jobs:
         run: |
           echo "Checking remote sitemap headers..."
           set -o pipefail
-          curl -sSI https://bubblescafe.space/sitemap.xml | tee /dev/stderr | grep -i 'content-type' || true
-          curl -sSI https://bubblescafe.space/pages-sitemap.xml | tee /dev/stderr | grep -i 'content-type' || true
-          curl -sSI https://bubblescafe.space/stories-sitemap.xml | tee /dev/stderr | grep -i 'content-type' || true
-          curl -sSI https://bubblescafe.space/robots.txt | tee /dev/stderr | grep -i 'content-type' || true
+          curl -sSI https://www.bubblescafe.space/sitemap.xml | tee /dev/stderr | grep -i 'content-type' || true
+          curl -sSI https://www.bubblescafe.space/pages-sitemap.xml | tee /dev/stderr | grep -i 'content-type' || true
+          curl -sSI https://www.bubblescafe.space/stories-sitemap.xml | tee /dev/stderr | grep -i 'content-type' || true
+          curl -sSI https://www.bubblescafe.space/robots.txt | tee /dev/stderr | grep -i 'content-type' || true
         continue-on-error: true

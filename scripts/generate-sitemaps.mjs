@@ -11,7 +11,7 @@ const __dirname = path.dirname(__filename);
 const distPublicDir = path.resolve(__dirname, '..', 'dist', 'public');
 
 // Config
-const SITE_URL = process.env.SITE_URL || 'https://bubblescafe.space';
+const SITE_URL = process.env.SITE_URL || 'https://www.bubblescafe.space';
 
 // Compute backend base URL robustly:
 // 1) Use BACKEND_BASE_URL if provided

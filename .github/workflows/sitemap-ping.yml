@@ -22,7 +22,7 @@ jobs:
           set +e
           BASE="${{ vars.FRONTEND_URL }}"
           if [ -z "$BASE" ]; then
-            BASE="https://bubblescafe.space"
+            BASE="https://www.bubblescafe.space"
           fi
           echo "Base URL: $BASE"
 

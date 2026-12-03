@@ -7,7 +7,7 @@ import path from 'path';
 import { XMLParser } from 'fast-xml-parser';
 
 const DIST_PUBLIC = path.resolve('dist', 'public');
-const SITE_URL = process.env.SITE_URL || 'https://bubblescafe.space';
+const SITE_URL = process.env.SITE_URL || 'https://www.bubblescafe.space';
 
 const parser = new XMLParser({
   ignoreAttributes: false,
