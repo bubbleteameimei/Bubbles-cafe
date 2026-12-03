@@ -18,7 +18,7 @@ export const config = {
   matcher: ['/reader/:slug*'],
 };
 
-const SITE = 'https://bubblescafe.space';
+const SITE = 'https://www.bubblescafe.space';
 const API = 'https://api.bubblescafe.space';
 const SHARE_IMAGE = `${SITE}/og-image-1200x630.png`;
 // Languages offered as alternates in search results (the rest still work via ?lang=).

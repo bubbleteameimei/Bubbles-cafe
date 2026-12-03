@@ -30,7 +30,7 @@ const DEFAULT_SITE_CONFIG = {
   defaultDescription: "Bubble's Cafe publishes dark, psychological, and experimental fiction — intimate stories of identity, obsessions, decay, and the violence of the human mind.",
   // Use local 1200x630 social preview image generated at build time
   defaultImage: '/og-image-1200x630.png',
-  siteUrl: typeof window !== 'undefined' ? window.location.origin : 'https://bubblescafe.space',
+  siteUrl: typeof window !== 'undefined' ? window.location.origin : 'https://www.bubblescafe.space',
   locale: 'en_US',
   twitterSite: '@bubblescafe',
   twitterCreator: '@bubblescafe',
