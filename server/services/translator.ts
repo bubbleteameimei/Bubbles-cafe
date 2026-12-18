@@ -14,7 +14,7 @@
  */
 import crypto from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
-import { and, eq, inArray, ne } from 'drizzle-orm';
+import { and, eq, inArray, ne, sql } from 'drizzle-orm';
 import { db } from '../db';
 import { posts, translations } from '@shared/schema';
 import { getLanguage, SOURCE_LANGUAGE, type SiteLanguage } from '@shared/languages';
@@ -280,7 +280,13 @@ async function generatePostTranslation(postId: number, lang: SiteLanguage, conte
 export async function getPostTranslation(postId: number, langCode: string): Promise<PostTranslation | null> {
   const lang = getLanguage(langCode);
   if (!lang || lang.code === SOURCE_LANGUAGE) return null;
-  const [post] = await db.select({ id: posts.id, content: posts.content }).from(posts).where(eq(posts.id, postId)).limit(1);
+  // Only stories readers can see: hidden or unpublished ones (e.g. stories moved into a
+  // book) must not be translated or served in any language.
+  const [post] = await db
+    .select({ id: posts.id, content: posts.content })
+    .from(posts)
+    .where(and(eq(posts.id, postId), sql`coalesce(${posts.metadata}->>'status', 'publish') not in ('draft', 'hidden', 'pending')`))
+    .limit(1);
   if (!post) return null;
 
   // Keyed by language too, so the same story text in two languages gets two rows.

@@ -16,7 +16,7 @@
  *   DELETE /:postId          -> { success }
  */
 import { Router, Request, Response } from 'express';
-import { and, arrayContains, desc, eq, inArray } from 'drizzle-orm';
+import { and, arrayContains, desc, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '../db';
 import { bookmarks, posts } from '@shared/schema';
 import { verifyAuthToken } from '../auth-google';
@@ -78,13 +78,16 @@ export function registerBookmarksRoutes() {
     next();
   });
 
+  // Stories since hidden or unpublished (e.g. moved into a book) drop out of the list.
+  const visiblePost = sql`coalesce(${posts.metadata}->>'status', 'publish') not in ('draft', 'hidden', 'pending')`;
+
   router.get('/', async (req: Request, res: Response) => {
     try {
       const rows = await db
         .select(listColumns)
         .from(bookmarks)
         .innerJoin(posts, eq(bookmarks.postId, posts.id))
-        .where(eq(bookmarks.userId, userIdOf(req)))
+        .where(and(eq(bookmarks.userId, userIdOf(req)), visiblePost))
         .orderBy(desc(bookmarks.createdAt));
       return res.json(rows);
     } catch (error) {
@@ -100,7 +103,7 @@ export function registerBookmarksRoutes() {
         .select(listColumns)
         .from(bookmarks)
         .innerJoin(posts, eq(bookmarks.postId, posts.id))
-        .where(and(eq(bookmarks.userId, userIdOf(req)), arrayContains(bookmarks.tags, [tag])))
+        .where(and(eq(bookmarks.userId, userIdOf(req)), arrayContains(bookmarks.tags, [tag]), visiblePost))
         .orderBy(desc(bookmarks.createdAt));
       return res.json(rows);
     } catch (error) {
